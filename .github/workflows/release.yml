@@ -1,8 +1,12 @@
 name: Release
 
-# Pushing a tag such as v0.1.0a1 builds the sdist, the wheel and the Windows app, checks
-# them and publishes a GitHub release. Tags with a pre-release suffix (a, b, rc) are marked
-# as pre-releases.
+# Pushing a tag such as v0.1.0a2 builds the sdist, the wheel and the Windows app, checks
+# them, publishes a GitHub release and then publishes the sdist and wheel to PyPI. Tags
+# with a pre-release suffix (a, b, rc) are marked as pre-releases.
+#
+# PyPI uses trusted publishing: no token is stored. PyPI trusts this repository's
+# release.yml workflow in the "pypi" environment (set up under the project's
+# Publishing settings on pypi.org).
 #
 # Running the workflow by hand (Actions > Release > Run workflow) with an existing tag
 # rebuilds the Windows app from the chosen branch and adds it to that tag's release.
@@ -15,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing release tag to add the Windows app to (e.g. v0.1.0a1)
+        description: Existing release tag to add the Windows app to (e.g. v0.1.0a2)
         required: true
 
 permissions:
@@ -130,3 +134,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "$TAG" assets/*-windows-x64.zip --clobber
+
+  pypi:
+    # After the GitHub release, so a failed upload can be retried with "Re-run failed jobs"
+    # without publishing the release twice. The same files as the release are uploaded.
+    if: github.event_name == 'push'
+    needs: [release]
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/chronoscope-forensics/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: python
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1

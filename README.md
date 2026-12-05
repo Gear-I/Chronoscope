@@ -8,16 +8,16 @@ Chronoscope ingests artifacts from many sources (file system metadata, browser h
 
 It is built for casework: evidence is never modified, every action is recorded in a tamper-evident audit log, and the same input always produces the same output.
 
-> **Status:** 0.1.0a1, an alpha for testing and feedback. Validate results against a second tool before relying on them in a report, and see [Alpha testing](#alpha-testing) for how to report what you find.
+> **Status:** 0.1.0a2, an alpha for testing and feedback. Validate results against a second tool before relying on them in a report, and see [Alpha testing](#alpha-testing) for how to report what you find.
 
 ## Install
 
 **Windows, no Python needed:** download `Chronoscope-<version>-windows-x64.zip` from the [releases page](https://github.com/Gear-I/Chronoscope/releases), unzip it, and run `Chronoscope.exe` (the desktop app) or `chronoscope-cli.exe` (the command line). Keep the folder together. The alpha isn't code-signed, so SmartScreen may ask you to confirm with More info > Run anyway.
 
-**With Python (any OS):** Chronoscope needs Python 3.10 or later. The alpha is published as a wheel on the [releases page](https://github.com/Gear-I/Chronoscope/releases) rather than on PyPI. To install it with every optional feature:
+**With Python (any OS):** Chronoscope needs Python 3.10 or later. It is on [PyPI](https://pypi.org/project/chronoscope-forensics/). To install it with every optional feature:
 
 ```bash
-pip install "chronoscope-forensics[gui,images,archives,evtx] @ https://github.com/Gear-I/Chronoscope/releases/download/v0.1.0a1/chronoscope_forensics-0.1.0a1-py3-none-any.whl"
+pip install "chronoscope-forensics[gui,images,archives,evtx]"
 ```
 
 Use a virtual environment (`python -m venv chronoscope-env`) so it doesn't mix with other tools. Or, from a checkout:

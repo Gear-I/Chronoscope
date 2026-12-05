@@ -2,6 +2,15 @@
 
 All notable changes to Chronoscope are listed here. Versions follow [PEP 440](https://peps.python.org/pep-0440/); `a` releases are alphas for testing and feedback.
 
+## 0.1.0a2 (alpha 2)
+
+### Install
+
+- Chronoscope is now on PyPI: `pip install chronoscope-forensics`, with the same extras (`gui`, `images`, `archives`, `evtx`). Each release is published there automatically from GitHub Actions, alongside the wheel and Windows build on the releases page.
+- The README points to [Corrobora](https://github.com/Gear-I/Corrobora)'s Chronoscope plugin for Prefetch files and registry hives.
+
+There are no changes to parsing or output since 0.1.0a1.
+
 ## 0.1.0a1 (alpha 1)
 
 First release for outside testing. Results have not yet been validated on real casework, so check anything you rely on against a second tool, and please report what you find (see [Alpha testing](README.md#alpha-testing)).

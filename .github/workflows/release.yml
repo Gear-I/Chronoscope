@@ -6,8 +6,8 @@ name: Release
 #
 # Running the workflow by hand (Actions > Release > Run workflow) with an existing tag
 # rebuilds the Windows app from the chosen branch and adds it to that tag's release, with its
-# own checksum file. It fails if the release already has that file: published files are never
-# replaced.
+# own checksum file. It fails if the release already has another file of that name: published
+# files are never replaced.
 #
 # Pull requests that change the packaging run everything except the release job.
 on:
@@ -182,4 +182,23 @@ jobs:
             --notes-file notes/notes.md $prerelease
       - name: Add the Windows app to an existing release
         if: github.event_name == 'workflow_dispatch'
-        run: gh release upload "$TAG" assets/*
+        run: |
+          # Compare everything first. An identical file is left over from a run that was
+          # interrupted and is kept; a different one stops the job before any upload.
+          gh api "repos/$GH_REPO/releases/tags/$TAG" \
+            --jq '.assets[] | "\(.digest) \(.name)"' > published.txt
+          missing=()
+          for file in assets/*; do
+            name=$(basename "$file")
+            want="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
+            have=$(awk -v n="$name" '$2 == n { print $1 }' published.txt)
+            if [ -z "$have" ]; then
+              missing+=("$file")
+            elif [ "$have" != "$want" ]; then
+              echo "$name is already published with other content" >&2
+              exit 1
+            fi
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            gh release upload "$TAG" "${missing[@]}"
+          fi

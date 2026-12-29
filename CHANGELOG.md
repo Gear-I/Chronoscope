@@ -2,6 +2,14 @@
 
 All notable changes to Chronoscope are listed here. Versions follow [PEP 440](https://peps.python.org/pep-0440/); `a` releases are alphas for testing and feedback.
 
+## Unreleased
+
+### Windows build
+
+- The Windows folder now carries `THIRD-PARTY-NOTICES.txt` and the licence texts of the libraries it contains. They were missing in 0.1.0a1.
+- Qt parts the app doesn't use are left out: Qt Virtual Keyboard, which Qt offers only under the GPL or a commercial licence, and Qt PDF, QML, Quick, Network, SVG, extra image formats, software OpenGL and translations.
+- The build stops if it contains a library that isn't listed with its licence.
+
 ## 0.1.0a1 (alpha 1)
 
 First release for outside testing. Results have not yet been validated on real casework, so check anything you rely on against a second tool, and please report what you find (see [Alpha testing](README.md#alpha-testing)).

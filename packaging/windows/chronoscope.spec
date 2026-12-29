@@ -4,8 +4,10 @@
 # installed:
 #
 #   pyinstaller --noconfirm packaging/windows/chronoscope.spec
+#   python packaging/windows/notices.py dist/Chronoscope
 #
-# The result is dist/Chronoscope/.
+# The result is dist/Chronoscope/. The second command checks what was bundled and adds the
+# licence texts. Don't distribute a build without it.
 
 from pathlib import Path
 
@@ -34,18 +36,47 @@ excludes = [
     "PySide6.Qt3DCore",
     "PySide6.QtMultimedia",
     "PySide6.QtPdf",
+    "PySide6.QtNetwork",
     "tkinter",
+    "setuptools",
+    "pkg_resources",
 ]
+# PyInstaller adds Qt plugins the app doesn't use, and the libraries those need. One of them,
+# Qt Virtual Keyboard, is offered only under the GPL or a commercial licence. So only the parts
+# named here are kept.
+QT_PARTS = {
+    "qt6core.dll",
+    "qt6gui.dll",
+    "qt6widgets.dll",
+    "qtcore.pyd",
+    "qtgui.pyd",
+    "qtwidgets.pyd",
+    "pyside6.abi3.dll",
+    "plugins/platforms/qwindows.dll",
+    "plugins/platforms/qoffscreen.dll",
+    "plugins/styles/qmodernwindowsstyle.dll",
+}
+
+
+def wanted(entry):
+    name = entry[0].replace("\\", "/").lower()
+    if name in ("libcrypto-3-x64.dll", "libssl-3-x64.dll"):  # only for Qt's network plugins
+        return False
+    part = name.removeprefix("pyside6/")
+    return part == name or part in QT_PARTS or part.startswith(("msvcp140", "vcruntime140"))
 
 
 def analysis(script):
-    return Analysis(
+    result = Analysis(
         [str(HERE / script)],
         pathex=[str(ROOT / "src")],
         datas=datas,
         hiddenimports=hiddenimports,
         excludes=excludes,
     )
+    result.binaries = [entry for entry in result.binaries if wanted(entry)]
+    result.datas = [entry for entry in result.datas if wanted(entry)]  # Qt's translations
+    return result
 
 
 gui = analysis("gui_main.py")

@@ -53,14 +53,14 @@ def check_output(case: Case, output: Path) -> None:
     out = _Output(output)
     log = [(entry["action"], entry["details"]) for entry in case.audit.entries()]
     # Where evidence ingested through a link really was, in case the link is gone by now.
-    resolved = {
-        d["evidence"]: d["evidence_resolved"]
-        for action, d in log
-        if action == "ingest.start" and "evidence_resolved" in d
-    }
+    # One link may have pointed to several places over time.
+    resolved: dict[str, set[str]] = {}
+    for action, d in log:
+        if action == "ingest.start" and "evidence_resolved" in d:
+            resolved.setdefault(d["evidence"], set()).add(d["evidence_resolved"])
 
     for _, label, path, kind, _ in case.evidence():
-        if any(out.is_or_inside(Path(p)) for p in {path, resolved.get(path, path)}):
+        if any(out.is_or_inside(Path(p)) for p in {path, *resolved.get(path, ())}):
             where = "is" if kind == "file" else "is inside"
             raise ProtectedPathError(
                 f"{output} {where} evidence [{label}] {path}; choose a path outside the evidence"
@@ -88,7 +88,14 @@ def check_output(case: Case, output: Path) -> None:
 
     if out.target.is_file() and out.is_or_inside(case.directory):
         exported = {d["sha256"] for action, d in log if action == "export"}
-        if hash_file(out.target).sha256 not in exported:
+        try:
+            known = hash_file(out.target).sha256 in exported
+        except OSError as exc:
+            raise ProtectedPathError(
+                f"{output} is in the case folder and can't be checked ({exc.strerror or exc}); "
+                "choose another file name"
+            ) from exc
+        if not known:
             raise ProtectedPathError(
                 f"{output} is in the case folder and is not an unchanged export of this case; "
                 "choose another file name"

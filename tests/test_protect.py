@@ -15,6 +15,7 @@ import pytest
 from click.testing import CliRunner
 
 import chronoscope.export as export_module
+import chronoscope.protect as protect_module
 from chronoscope.case import Case
 from chronoscope.cli import main
 from chronoscope.export import export_timeline
@@ -159,6 +160,27 @@ def test_evidence_ingested_through_a_link_that_is_gone(tmp_path):
         ingest(case, link)
     link.rename(tmp_path / "other-name")
     _assert_refused(case_dir, folder, folder / "new.csv")
+
+    second = tmp_path / "second"  # the same link name, now for another folder
+    _public_image(second)
+    _link_folder(link, second)
+    with Case.open(case_dir, "tester") as case:
+        ingest(case, link)
+    link.rename(tmp_path / "third-name")
+    _assert_refused(case_dir, folder, folder / "new.csv")
+    _assert_refused(case_dir, second, second / "new.csv")
+
+
+def test_a_file_in_the_case_folder_that_cannot_be_read_is_refused(setup, monkeypatch):
+    case_dir, evidence = setup
+    out = case_dir / "timeline.csv"
+    assert _export(case_dir, out).exit_code == 0
+
+    def denied(path):
+        raise PermissionError(13, "Permission denied", str(path))
+
+    monkeypatch.setattr(protect_module, "hash_file", denied)
+    _assert_refused(case_dir, evidence, out)
 
 
 def test_a_folder_with_a_similar_name_is_allowed(setup, tmp_path):

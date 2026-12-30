@@ -9,6 +9,9 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 QtWidgets = pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
 
+from PySide6.QtGui import QAccessible  # noqa: E402
+from PySide6.QtTest import QTest  # noqa: E402
+
 from chronoscope import gui  # noqa: E402
 from chronoscope.viewer import Filters, TimelineReader  # noqa: E402
 
@@ -118,5 +121,59 @@ def test_logo_resources_and_welcome_page(qapp, populated):  # noqa: F811
         assert not window.windowIcon().isNull()
         assert window.open_case(populated)
         assert window.pages.currentIndex() == 1
+    finally:
+        window.close()
+
+
+def test_filters_have_accessible_names_and_linked_labels(qapp):
+    window = gui.MainWindow()
+    try:
+        labels = {
+            label.buddy(): label.text()
+            for label in window.findChildren(QtWidgets.QLabel)
+            if label.buddy() is not None
+        }
+        for field, label, name in (
+            (window.artifact, "Artifact", "Artifact"),
+            (window.evidence, "Evidence", "Evidence"),
+            (window.start, "From", "From time"),
+            (window.end, "To", "To time"),
+        ):
+            assert labels[field] == label
+            interface = QAccessible.queryAccessibleInterface(field)
+            assert interface.text(QAccessible.Text.Name) == name
+    finally:
+        window.close()
+
+
+def test_tab_leaves_the_table_and_arrows_move_inside_it(qapp, populated):  # noqa: F811
+    key = gui.Qt.Key
+    window = gui.MainWindow(populated)
+    try:
+        window.show()
+        window.activateWindow()
+        assert QTest.qWaitForWindowActive(window)
+        table = window.table
+
+        def press(pressed):
+            QTest.keyClick(qapp.focusWidget(), pressed)
+            index = table.currentIndex()
+            return index.row(), index.column()
+
+        table.setFocus()
+        table.setCurrentIndex(window.model.index(1, 1))
+        assert press(key.Key_Down) == (2, 1)
+        assert press(key.Key_Right) == (2, 2)
+        assert press(key.Key_Up) == (1, 2)
+        assert press(key.Key_Left) == (1, 1)
+        assert table.hasFocus()
+
+        assert press(key.Key_Tab) == (1, 1)  # focus leaves, the current cell stays
+        assert window.details.hasFocus()
+        assert press(key.Key_Backtab) == (1, 1)
+        assert table.hasFocus()
+        press(key.Key_Backtab)
+        assert not table.hasFocus()
+        assert not window.details.hasFocus()
     finally:
         window.close()

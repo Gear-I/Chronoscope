@@ -332,6 +332,13 @@ class MainWindow(QMainWindow):
         layout.addStretch(2)
         return page
 
+    def _label(self, text: str, field: QWidget, accessible_name: str) -> QLabel:
+        """A visible label linked to its field, which also gets an accessible name."""
+        label = QLabel(text)
+        label.setBuddy(field)
+        field.setAccessibleName(accessible_name)
+        return label
+
     def _build_filters(self) -> QGridLayout:
         grid = QGridLayout()
         self.search = QLineEdit(placeholderText="Message, path or description")
@@ -344,16 +351,22 @@ class MainWindow(QMainWindow):
         self.apply_button = QPushButton("Apply")
         self.reset_button = QPushButton("Reset")
 
+        # Screen readers announce these names. Each one starts with the visible label.
+        artifact_label = self._label("Artifact", self.artifact, "Artifact")
+        evidence_label = self._label("Evidence", self.evidence, "Evidence")
+        start_label = self._label("From", self.start, "From time")
+        end_label = self._label("To", self.end, "To time")
+
         grid.addWidget(QLabel("Search"), 0, 0)
         grid.addWidget(self.search, 0, 1)
-        grid.addWidget(QLabel("Artifact"), 0, 2)
+        grid.addWidget(artifact_label, 0, 2)
         grid.addWidget(self.artifact, 0, 3)
-        grid.addWidget(QLabel("Evidence"), 0, 4)
+        grid.addWidget(evidence_label, 0, 4)
         grid.addWidget(self.evidence, 0, 5)
         grid.addWidget(self.flagged, 0, 6)
-        grid.addWidget(QLabel("From"), 1, 0)
+        grid.addWidget(start_label, 1, 0)
         grid.addWidget(self.start, 1, 1)
-        grid.addWidget(QLabel("To"), 1, 2)
+        grid.addWidget(end_label, 1, 2)
         grid.addWidget(self.end, 1, 3, 1, 3)
         grid.addWidget(self.deleted, 1, 6)
         grid.addWidget(self.apply_button, 0, 7)
@@ -380,6 +393,8 @@ class MainWindow(QMainWindow):
         self.table.setSelectionMode(QTableView.SelectionMode.SingleSelection)
         self.table.setAlternatingRowColors(True)
         self.table.setWordWrap(False)
+        # Tab leaves the table instead of visiting every cell; arrow keys move inside it.
+        self.table.setTabKeyNavigation(False)
         self.table.verticalHeader().setVisible(False)
         self.table.verticalHeader().setDefaultSectionSize(self.fontMetrics().height() + 8)
         header = self.table.horizontalHeader()

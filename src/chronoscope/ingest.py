@@ -381,6 +381,7 @@ def ingest(
         label=label,
         parsers=parser_names or "auto",
         available_parsers=sorted(registry.parsers),
+        **({"evidence_resolved": str(real)} if (real := root.resolve()) != root else {}),
     )
     try:
         with case.transaction():

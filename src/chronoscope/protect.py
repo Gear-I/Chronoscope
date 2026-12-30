@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 
 from chronoscope.case import AUDIT_FILE, DB_FILE, META_FILE, Case
+from chronoscope.hashing import hash_file
 
 CASE_FILES = frozenset(
     [META_FILE, AUDIT_FILE, DB_FILE, *(DB_FILE + end for end in ("-wal", "-shm", "-journal"))]
@@ -50,9 +51,16 @@ def _is_case(folder: Path) -> bool:
 def check_output(case: Case, output: Path) -> None:
     """Raise ``ProtectedPathError`` if writing ``output`` could damage evidence or a case."""
     out = _Output(output)
+    log = [(entry["action"], entry["details"]) for entry in case.audit.entries()]
+    # Where evidence ingested through a link really was, in case the link is gone by now.
+    resolved = {
+        d["evidence"]: d["evidence_resolved"]
+        for action, d in log
+        if action == "ingest.start" and "evidence_resolved" in d
+    }
 
     for _, label, path, kind, _ in case.evidence():
-        if out.is_or_inside(Path(path)):
+        if any(out.is_or_inside(Path(p)) for p in {path, resolved.get(path, path)}):
             where = "is" if kind == "file" else "is inside"
             raise ProtectedPathError(
                 f"{output} {where} evidence [{label}] {path}; choose a path outside the evidence"
@@ -78,10 +86,10 @@ def check_output(case: Case, output: Path) -> None:
         if form.name.lower() in CASE_FILES and _is_case(form.parent):
             raise ProtectedPathError(f"{output} is part of a case; choose another file name")
 
-    if out.target.exists() and out.is_or_inside(case.directory):
-        earlier = (e["details"]["output"] for e in case.audit.entries() if e["action"] == "export")
-        if not any(out.target == Path(path).resolve() for path in earlier):
+    if out.target.is_file() and out.is_or_inside(case.directory):
+        exported = {d["sha256"] for action, d in log if action == "export"}
+        if hash_file(out.target).sha256 not in exported:
             raise ProtectedPathError(
-                f"{output} is in the case folder and is not an earlier export of this case; "
+                f"{output} is in the case folder and is not an unchanged export of this case; "
                 "choose another file name"
             )

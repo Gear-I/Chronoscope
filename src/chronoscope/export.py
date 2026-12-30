@@ -104,6 +104,8 @@ def _replacing(output: Path) -> Iterator[Path]:
         raise PermissionError(f"{output} is read-only")
     partial = target.with_name(f".chronoscope-{uuid.uuid4().hex}.partial")
     try:
+        if target.exists():  # it may be private: don't expose the new content meanwhile
+            os.close(os.open(partial, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
         yield partial
         if target.exists():
             shutil.copymode(target, partial)

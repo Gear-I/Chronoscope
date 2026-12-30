@@ -124,6 +124,43 @@ def test_relative_paths_are_refused(setup, monkeypatch):
     _assert_refused(Path("."), evidence, "case.db")
 
 
+def test_an_export_changed_since_is_refused(setup):
+    case_dir, evidence = setup
+    out = case_dir / "timeline.csv"
+    assert _export(case_dir, out).exit_code == 0
+    with open(out, "a", encoding="utf-8") as fh:
+        fh.write("note by the examiner\n")
+    _assert_refused(case_dir, evidence, out)
+
+
+def test_exports_of_a_moved_case_are_recognised(setup, tmp_path):
+    case_dir, _ = setup
+    assert _export(case_dir, case_dir / "timeline.csv").exit_code == 0
+    moved = case_dir.rename(tmp_path / "moved")
+    assert _export(moved, moved / "timeline.csv", "--force").exit_code == 0
+
+
+def _link_folder(link: Path, target: Path) -> None:
+    if sys.platform == "win32":
+        import _winapi
+
+        _winapi.CreateJunction(str(target), str(link))
+    else:
+        link.symlink_to(target, target_is_directory=True)
+
+
+def test_evidence_ingested_through_a_link_that_is_gone(tmp_path):
+    folder = tmp_path / "evidence"
+    _public_image(folder)
+    link = tmp_path / "link"
+    _link_folder(link, folder)
+    case_dir = tmp_path / "case"
+    with Case.create(case_dir, "public image", "tester", "tester") as case:
+        ingest(case, link)
+    link.rename(tmp_path / "other-name")
+    _assert_refused(case_dir, folder, folder / "new.csv")
+
+
 def test_a_folder_with_a_similar_name_is_allowed(setup, tmp_path):
     case_dir, _ = setup
     (tmp_path / "evidence-exports").mkdir()
@@ -139,10 +176,8 @@ def test_other_spelling_on_windows_is_refused(setup):
 
 @pytest.mark.skipif(sys.platform != "win32", reason="junctions exist only on Windows")
 def test_junction_into_evidence_is_refused(setup, tmp_path):
-    import _winapi
-
     case_dir, evidence = setup
-    _winapi.CreateJunction(str(evidence), str(tmp_path / "junction"))
+    _link_folder(tmp_path / "junction", evidence)
     _assert_refused(case_dir, evidence, tmp_path / "junction" / "new.csv")
 
 
@@ -237,6 +272,24 @@ def test_failed_export_keeps_the_earlier_file(setup, tmp_path, monkeypatch):
     assert _snapshot(tmp_path) == before
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has no file modes")
+def test_a_private_export_stays_private(setup, tmp_path, monkeypatch):
+    case_dir, _ = setup
+    out = tmp_path / "timeline.csv"
+    assert _export(case_dir, out).exit_code == 0
+    out.chmod(0o600)
+    modes = []
+    write_csv = export_module.write_csv
+
+    def spy(events, fh, safe=False):
+        modes.append(os.fstat(fh.fileno()).st_mode & 0o777)
+        return write_csv(events, fh, safe)
+
+    monkeypatch.setattr(export_module, "write_csv", spy)
+    assert _export(case_dir, out, "--force").exit_code == 0
+    assert modes == [0o600] and out.stat().st_mode & 0o777 == 0o600
+
+
 def test_read_only_output_is_not_replaced(setup, tmp_path):
     case_dir, _ = setup
     out = tmp_path / "timeline.csv"
@@ -279,4 +332,8 @@ def test_refusal_in_the_window(setup, tmp_path, monkeypatch):
     assert gui_tasks.run_export(case_dir, dialog.request).events
     entries = [json.loads(x) for x in (case_dir / "audit.jsonl").read_text("utf-8").splitlines()]
     assert [e["action"] for e in entries].count("export") == 1
+    case_dir.rename(tmp_path / "moved")
+    dialog.request = None
+    dialog.accept()
+    assert dialog.request is None and "Cannot read the case" in dialog.error.text()
     assert app is not None

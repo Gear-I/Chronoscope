@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import getpass
 import os
+import sqlite3
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
@@ -35,7 +36,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from chronoscope.case import Case
+from chronoscope.case import Case, CaseError
 from chronoscope.export import FORMATS, ExportResult, export_timeline
 from chronoscope.ingest import NO_ARTIFACT_NOTE, WRITABLE_WARNING, IngestResult, ingest
 from chronoscope.parsers import Registry
@@ -336,6 +337,9 @@ class ExportDialog(_RequestDialog):
                     check_output(case, output)
             except ProtectedPathError as exc:
                 self.fail(str(exc))
+                return None
+            except (CaseError, OSError, ValueError, sqlite3.Error) as exc:
+                self.fail(f"Cannot read the case: {exc}")
                 return None
         return ExportRequest(
             output,

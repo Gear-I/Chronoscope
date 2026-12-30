@@ -12,7 +12,7 @@ It is built for casework: evidence is never modified, every action is recorded i
 
 ## Install
 
-**Windows, no Python needed:** download `Chronoscope-<version>-windows-x64.zip` from the [releases page](https://github.com/Gear-I/Chronoscope/releases), unzip it, and run `Chronoscope.exe` (the desktop app) or `chronoscope-cli.exe` (the command line). Keep the folder together. The alpha isn't code-signed, so SmartScreen may ask you to confirm with More info > Run anyway. Releases after 0.1.0a1 come with a `SHA256SUMS` file. In PowerShell, `Get-FileHash <file>` shows the value to compare.
+**Windows, no Python needed:** download `Chronoscope-<version>-windows-x64.zip` from the [releases page](https://github.com/Gear-I/Chronoscope/releases), unzip it, and run `Chronoscope.exe` (the desktop app) or `chronoscope-cli.exe` (the command line). Keep the folder together. The alpha isn't code-signed, so SmartScreen may ask you to confirm with More info > Run anyway. Releases after 0.1.0a1 come with a `SHA256SUMS` file. In PowerShell, `Get-FileHash <file>` shows the value to compare. Releases after 0.1.0a1 also list every bundled library with its licence in `THIRD-PARTY-NOTICES.txt`.
 
 **With Python (any OS):** Chronoscope needs Python 3.10 or later. The alpha is published as a wheel on the [releases page](https://github.com/Gear-I/Chronoscope/releases) rather than on PyPI. To install it with every optional feature:
 

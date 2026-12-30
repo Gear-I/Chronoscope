@@ -134,6 +134,7 @@ def test_filters_have_accessible_names_and_linked_labels(qapp):
             if label.buddy() is not None
         }
         for field, label, name in (
+            (window.search, "Search", "Search"),
             (window.artifact, "Artifact", "Artifact"),
             (window.evidence, "Evidence", "Evidence"),
             (window.start, "From", "From time"),

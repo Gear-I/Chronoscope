@@ -352,12 +352,13 @@ class MainWindow(QMainWindow):
         self.reset_button = QPushButton("Reset")
 
         # Screen readers announce these names. Each one starts with the visible label.
+        search_label = self._label("Search", self.search, "Search")
         artifact_label = self._label("Artifact", self.artifact, "Artifact")
         evidence_label = self._label("Evidence", self.evidence, "Evidence")
         start_label = self._label("From", self.start, "From time")
         end_label = self._label("To", self.end, "To time")
 
-        grid.addWidget(QLabel("Search"), 0, 0)
+        grid.addWidget(search_label, 0, 0)
         grid.addWidget(self.search, 0, 1)
         grid.addWidget(artifact_label, 0, 2)
         grid.addWidget(self.artifact, 0, 3)

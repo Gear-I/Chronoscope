@@ -7,7 +7,7 @@ All notable changes to Chronoscope are listed here. Versions follow [PEP 440](ht
 ### Desktop app
 
 - Tab and Shift+Tab now leave the event table instead of moving through every cell. The arrow keys move inside it.
-- The artifact, evidence, from and to filters now have accessible names, and their labels are linked to them. Screen readers had no name to announce for them. This has not yet been tried by a person using a screen reader.
+- The search, artifact, evidence, from and to filters now have accessible names, and their labels are linked to them. Screen readers had no name to announce for them. This has not yet been tried by a person using a screen reader.
 
 ## 0.1.0a1 (alpha 1)
 

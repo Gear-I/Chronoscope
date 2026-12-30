@@ -492,7 +492,9 @@ class MainWindow(QMainWindow):
     def export_timeline(self) -> None:
         if self.case_dir is None or self.job is not None:
             return
-        dialog = ExportDialog(self, self.operator, self.start.text(), self.end.text())
+        dialog = ExportDialog(
+            self, self.operator, self.start.text(), self.end.text(), self.case_dir
+        )
         if dialog.exec():
             self.start_export(dialog.request)
 
@@ -518,7 +520,7 @@ class MainWindow(QMainWindow):
             lambda: run_export(case_dir, request),
             self._export_done,
             "Export failed",
-            "The output file may be incomplete. The export was not recorded in the audit log.",
+            "The export was not recorded in the audit log, so don't rely on the output file.",
         )
 
     def _start_job(

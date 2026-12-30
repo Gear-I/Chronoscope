@@ -4,6 +4,12 @@ All notable changes to Chronoscope are listed here. Versions follow [PEP 440](ht
 
 ## Unreleased
 
+### Export
+
+- **Fixed: an export could destroy the case or change evidence.** `export --force` onto `case.db` replaced the case database, and an export could create or overwrite files in an evidence folder. The command and the desktop app now refuse this, and `--force` does not lift it.
+- An existing file in the case folder is overwritten only if it is an earlier export of that case.
+- An export that fails no longer leaves a partial file or damages an existing one. The new file is written beside the old one first, so the folder needs to be writable and have room for both.
+
 ### Desktop app
 
 - Tab and Shift+Tab now leave the event table instead of moving through every cell. The arrow keys move inside it.

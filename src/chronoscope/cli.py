@@ -14,6 +14,7 @@ from chronoscope.case import Case, CaseError
 from chronoscope.export import FORMATS, export_timeline
 from chronoscope.ingest import NO_ARTIFACT_NOTE, WRITABLE_WARNING, IngestError, ingest
 from chronoscope.parsers import discover
+from chronoscope.protect import ProtectedPathError, check_output
 from chronoscope.timeutil import parse_iso
 from chronoscope.verify import verify_case
 
@@ -128,7 +129,11 @@ def ingest_cmd(
     is_flag=True,
     help="Neutralise spreadsheet formulas in CSV cells. Alters data; recorded in the audit log.",
 )
-@click.option("--force", is_flag=True, help="Overwrite OUTPUT if it exists.")
+@click.option(
+    "--force",
+    is_flag=True,
+    help="Overwrite OUTPUT if it exists. Never applies to evidence or case files.",
+)
 @click.pass_context
 def export(
     ctx: click.Context,
@@ -143,10 +148,14 @@ def export(
     """Write the merged, time-sorted timeline to a file."""
     if excel_safe and fmt != "csv":
         raise click.UsageError("--excel-safe only applies to CSV output")
-    if output.exists() and not force:
-        raise click.ClickException(f"{output} exists; use --force to overwrite")
     with _open(ctx, case_dir) as case:
-        result = export_timeline(case, output, fmt, start, end, excel_safe)
+        try:
+            check_output(case, output)
+            if output.exists() and not force:
+                raise click.ClickException(f"{output} exists; use --force to overwrite")
+            result = export_timeline(case, output, fmt, start, end, excel_safe)
+        except ProtectedPathError as exc:
+            raise click.ClickException(str(exc)) from exc
     click.echo(f"Wrote {result.events} event(s) to {output} (SHA-256 {result.sha256})")
 
 

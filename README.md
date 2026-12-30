@@ -93,6 +93,8 @@ Both work inside archives and disk images like the built-in parsers. Registry tr
 
 The SHA-256 of every export is recorded in the audit log.
 
+An export is refused, also with `--force`, if the output is evidence of the case, lies inside an evidence folder, or is a file the case consists of. The path recorded at ingest counts, even if the evidence is no longer attached. If a whole drive was ingested, export to another drive. A file in the case folder is overwritten only if it is an earlier export of that case. If an export fails, an existing output file keeps its content.
+
 ## Desktop app
 
 `chronoscope gui ./case-2024-017` opens a desktop timeline viewer built on Qt. You can also run `chronoscope gui` and choose a case with File > Open case. It needs the `gui` extra, which installs PySide6: `pip install 'chronoscope-forensics[gui]'`.

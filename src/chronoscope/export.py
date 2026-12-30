@@ -4,7 +4,11 @@ from __future__ import annotations
 
 import csv
 import json
-from collections.abc import Iterable
+import os
+import shutil
+import uuid
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -12,6 +16,7 @@ from typing import IO
 
 from chronoscope.case import Case, StoredEvent
 from chronoscope.hashing import hash_file
+from chronoscope.protect import check_output
 
 FORMATS = ("csv", "jsonl")
 
@@ -85,6 +90,30 @@ class ExportResult:
     sha256: str
 
 
+@contextmanager
+def _replacing(output: Path) -> Iterator[Path]:
+    """Yield the path to write to, and put the finished file in place of ``output`` at the end.
+
+    If writing fails, an existing ``output`` keeps its content and nothing is left behind.
+    """
+    if output.exists() and not output.is_file():  # a device or pipe can't be replaced
+        yield output
+        return
+    target = output.resolve()  # write through a link, as open() does
+    if target.exists() and not os.access(target, os.W_OK):
+        raise PermissionError(f"{output} is read-only")
+    partial = target.with_name(f".chronoscope-{uuid.uuid4().hex}.partial")
+    try:
+        if target.exists():  # it may be private: don't expose the new content meanwhile
+            os.close(os.open(partial, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+        yield partial
+        if target.exists():
+            shutil.copymode(target, partial)
+        os.replace(partial, target)
+    finally:
+        partial.unlink(missing_ok=True)
+
+
 def export_timeline(
     case: Case,
     output: Path,
@@ -95,16 +124,19 @@ def export_timeline(
 ) -> ExportResult:
     """Write the case timeline to ``output``, hash it, and record the export in the audit log.
 
-    Overwrites ``output``; callers decide whether that is allowed.
+    Overwrites ``output``; callers decide whether that is allowed. Evidence and the files of a
+    case are never written to: ``ProtectedPathError`` is raised before anything is written.
     """
     if fmt not in FORMATS:
         raise ValueError(f"unknown export format: {fmt!r}")
     if safe and fmt != "csv":
         raise ValueError("excel-safe output only applies to CSV")
+    check_output(case, output)
     events = case.iter_events(start, end)
-    with open(output, "w", encoding="utf-8", newline="") as fh:
-        count = write_csv(events, fh, safe) if fmt == "csv" else write_jsonl(events, fh)
-    digest = hash_file(output)
+    with _replacing(output) as path:
+        with open(path, "w", encoding="utf-8", newline="") as fh:
+            count = write_csv(events, fh, safe) if fmt == "csv" else write_jsonl(events, fh)
+        digest = hash_file(path)
     case.audit.append(
         "export",
         output=str(output.absolute()),

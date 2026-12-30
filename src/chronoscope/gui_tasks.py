@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import getpass
 import os
+import sqlite3
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
@@ -35,10 +36,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from chronoscope.case import Case
+from chronoscope.case import Case, CaseError
 from chronoscope.export import FORMATS, ExportResult, export_timeline
 from chronoscope.ingest import NO_ARTIFACT_NOTE, WRITABLE_WARNING, IngestResult, ingest
 from chronoscope.parsers import Registry
+from chronoscope.protect import ProtectedPathError, check_output
 from chronoscope.timeutil import parse_iso
 
 TIME_HINT = "ISO 8601 with an offset, e.g. 2024-03-01T00:00:00Z"
@@ -257,9 +259,15 @@ class IngestDialog(_RequestDialog):
 
 class ExportDialog(_RequestDialog):
     def __init__(
-        self, parent: QWidget | None, operator: str, start: str = "", end: str = ""
+        self,
+        parent: QWidget | None,
+        operator: str,
+        start: str = "",
+        end: str = "",
+        case_dir: Path | None = None,
     ) -> None:
         super().__init__(parent, "Export timeline", "Export")
+        self.case_dir = case_dir
         self.output = QLineEdit(placeholderText="timeline.csv")
         browse = QPushButton("Browse...")
         browse.clicked.connect(self._choose_output)
@@ -323,6 +331,16 @@ class ExportDialog(_RequestDialog):
         if not operator:
             self.fail("Enter the operator name recorded in the audit log.")
             return None
+        if self.case_dir is not None:  # refuse here, before asking about overwriting
+            try:
+                with Case.open(self.case_dir, operator) as case:
+                    check_output(case, output)
+            except ProtectedPathError as exc:
+                self.fail(str(exc))
+                return None
+            except (CaseError, OSError, ValueError, sqlite3.Error) as exc:
+                self.fail(f"Cannot read the case: {exc}")
+                return None
         return ExportRequest(
             output,
             self.fmt.currentText(),

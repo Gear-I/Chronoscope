@@ -132,11 +132,11 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Parsers can live in this repository or s
 This alpha is for finding out where Chronoscope is wrong, slow or confusing before it is used in casework. Feedback of any size helps.
 
 1. Install it as above, and run `chronoscope --version` and `chronoscope parsers` to check which parsers are available.
-2. Try it on evidence where you know the answer: test data you created, or a public image such as the [NIST CFReDS](https://cfreds.nist.gov/) data sets. Don't use live casework.
+2. Try it on a public test image with documented contents, such as the [NIST CFReDS](https://cfreds.nist.gov/) data sets. Don't use live casework.
 3. Compare results with a tool you trust. `tools/compare_mftecmd.py` and `tools/compare_plaso.py` do this automatically (see [CONTRIBUTING.md](CONTRIBUTING.md#validating-against-other-tools)).
 4. Report what you find with one of the [issue forms](https://github.com/Gear-I/Chronoscope/issues/new/choose): a wrong or missing result, a crash, or general feedback.
 
-**Never attach real case data, personal data or evidence files to an issue.** Describe the artifact, replace sensitive values, or reproduce the problem on test data.
+**Never attach real case data, personal data or evidence files to an issue.** Describe the artifact, replace sensitive values, or reproduce the problem on a public test image.
 
 Most useful right now: results on full-size E01 images, real phone extractions (`.ufd`), large `$MFT` files, and any timestamp that disagrees with MFTECmd or plaso.
 

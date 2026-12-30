@@ -15,5 +15,8 @@ Check the zip's SHA-256 against the one on the release page first.
 This is an alpha: check results against a second tool before relying on them, and never
 use it as the only tool on live casework.
 
+Chronoscope is under the MIT licence (LICENSE). The libraries it contains have their own
+licences, some of them the LGPL: see THIRD-PARTY-NOTICES.txt and the folder licenses.
+
 Documentation and feedback: https://github.com/Gear-I/Chronoscope
 Report problems:            https://github.com/Gear-I/Chronoscope/issues/new/choose

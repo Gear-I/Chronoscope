@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for testing. **Do not attach or paste real case data, personal data or evidence files.** Describe the artifact, or reproduce the problem on test data you created.
+        Thank you for testing. **Do not attach or paste real case data, personal data or evidence files.** Describe the artifact, or reproduce the problem on a public test image and name the image.
   - type: input
     id: version
     attributes:

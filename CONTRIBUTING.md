@@ -55,7 +55,7 @@ Rules:
 5. **Be deterministic.** The same input must yield the same events. Attributes are part of the fingerprint, so don't put wall-clock time, temp paths, or random IDs in them.
 6. **Degrade, don't crash, on bad records.** Call `ctx.warn(...)` and continue. Raise only when the file as a whole can't be read. The ingest then rolls back that parser's output for that file and records the error.
 7. **Optional dependencies.** Import them inside `parse()` and override `unavailable_reason()` so the parser shows as unavailable instead of breaking the tool.
-8. **Tests.** Build a synthetic artifact in the test (see `tests/conftest.py`) or use a small, redistributable public sample, and note its source and license. Good sources are [NIST CFReDS](https://cfreds.nist.gov/) and [Digital Corpora](https://digitalcorpora.org/). Assert exact timestamps.
+8. **Tests.** Use a public test image, not synthetic data. Good sources are [NIST CFReDS](https://cfreds.nist.gov/) and [Digital Corpora](https://digitalcorpora.org/). Name the image by link and SHA-256, and check the hash before use. Don't commit the image or its contents. Where the image is missing, as in CI, the test must be reported as skipped, so say in the pull request where it was run. Assert exact timestamps. The synthetic tests that already exist stay.
 
 Register a built-in parser by adding it to `BUILTIN` in `src/chronoscope/parsers/__init__.py`.
 

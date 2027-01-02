@@ -150,6 +150,10 @@ Most useful right now: results on full-size E01 images, real phone extractions (
 - Zip members that carry only the plain zip date and time, and every file on a FAT or exFAT file system, get no timestamp events, because those times are local time with no zone. Chronoscope counts them in a warning instead of guessing. Archives inside archives are not opened. Files inside containers are covered by the container's hash rather than hashed one by one.
 - Planned next: iOS and Android artifacts (Safari, messages, app usage), more image formats (VMDK, VHDX, AFF4), LNK, and HTML/PDF reports. Prefetch and registry hives are covered by the [Corrobora plugin](#prefetch-and-registry-hives-corrobora-plugin).
 
+## Security
+
+Please report vulnerabilities privately, and never with case data: see [SECURITY.md](SECURITY.md).
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
